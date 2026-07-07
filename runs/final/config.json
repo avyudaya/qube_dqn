@@ -1,0 +1,71 @@
+{
+  "physical": {
+    "Rm": 8.4,
+    "kt": 0.042,
+    "km": 0.042,
+    "Jm": 4e-06,
+    "mr": 0.095,
+    "Lr": 0.085,
+    "br": 0.001,
+    "mp": 0.024,
+    "Lp": 0.129,
+    "bp": 5e-05,
+    "g": 9.81
+  },
+  "env": {
+    "control_hz": 200.0,
+    "sim_substeps": 5,
+    "actions_v": [
+      -5.0,
+      -2.0,
+      -0.6,
+      0.0,
+      0.6,
+      2.0,
+      5.0
+    ],
+    "v_max": 8.0,
+    "max_steps": 2000,
+    "phi_limit": 0.35,
+    "theta_limit": 2.0,
+    "init_phi": 0.15,
+    "init_theta": 0.4,
+    "init_phi_dot": 0.5,
+    "init_theta_dot": 0.5,
+    "w_phi": 0.5,
+    "w_theta": 0.25,
+    "w_phi_dot": 0.05,
+    "w_theta_dot": 0.02,
+    "w_volt": 0.03,
+    "w_dvolt": 0.05,
+    "phi_dot_scale": 8.0,
+    "theta_dot_scale": 12.0,
+    "randomize": true,
+    "param_jitter": 0.1,
+    "encoder_resolution": 0.0030679615757712823,
+    "vel_noise_std": 0.05,
+    "max_action_delay": 1
+  },
+  "dqn": {
+    "hidden_sizes": [
+      256,
+      256
+    ],
+    "dueling": true,
+    "gamma": 0.995,
+    "lr": 0.0003,
+    "batch_size": 128,
+    "buffer_size": 200000,
+    "learning_starts": 5000,
+    "train_freq": 2,
+    "tau": 0.005,
+    "max_grad_norm": 10.0,
+    "eps_start": 1.0,
+    "eps_end": 0.05,
+    "eps_decay_steps": 80000,
+    "total_steps": 300000,
+    "eval_every": 10000,
+    "eval_episodes": 5,
+    "seed": 0
+  }
+}

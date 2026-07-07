@@ -1,0 +1,8 @@
+# Training / evaluation (simulation)
+numpy>=1.26
+torch>=2.2
+gymnasium>=0.29
+matplotlib>=3.8
+
+# Hardware deployment only (install on the lab PC; ships with QUARC/Quanser SDK)
+# quanser-api   -- provides `quanser.hardware.HIL`; see Quanser documentation
