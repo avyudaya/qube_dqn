@@ -45,41 +45,35 @@ from qube_dqn.agent import DQNAgent
 from qube_dqn.hardware import QubeServo3, RateTimer, SafetyLimitError
 
 # The DQN engages when the pendulum is inside this region around upright.
-CATCH_PHI = math.radians(12.0)      # [rad]
-CATCH_PHI_DOT = 12.0                # [rad/s]
+CATCH_PHI = math.radians(45.0)
+CATCH_PHI_DOT = 30.0             # [rad/s]
 
 
 class SwingUpController:
-    """Energy-based swing-up (Astrom & Furuta, 2000).
-
-    Regulates the pendulum energy E = 0.5*J2*phi_dot^2 + mp*g*lp*(cos(phi)-1)
-    toward the upright reference E = 0 by accelerating the pivot in the
-    direction  sign(phi_dot * cos(phi)).  Output is a *small* voltage so the
-    swing-up is gentle; the DQN handles the catch.
-    """
-
-    def __init__(self, phys: PhysicalParams, max_v: float = 2.5,
-                 gain: float = 60.0, sign: float = 1.0):
+    def __init__(self, phys: PhysicalParams, max_v: float = 4.0,
+                 gain: float = 1.0, sign: float = 1.0):
         self.p = phys
         self.max_v = max_v
-        self.gain = gain
-        # Flip if the arm pushes the pendulum the wrong way on your unit.
         self.sign = sign
 
-    def energy(self, phi: float, phi_dot: float) -> float:
-        p = self.p
-        return 0.5 * p.J2 * phi_dot ** 2 + p.mp * p.g * p.lp * (math.cos(phi) - 1.0)
+        self.k_theta = 1
+        self.k_theta_dot = 0.1
 
     def voltage(self, state: np.ndarray) -> float:
-        _, phi, _, phi_dot = state
-        e_err = self.energy(phi, phi_dot)        # 0 at upright rest, <0 below
-        u = self.gain * e_err * self._sgn(phi_dot * math.cos(phi))
+        theta, phi, theta_dot, phi_dot = state
+
+        # Strong pumping swing-up
+        if phi_dot >= 0:
+            u_swing = self.max_v
+        else:
+            u_swing = -self.max_v
+
+        # Keep arm inside limit
+        u_center = -self.k_theta * theta - self.k_theta_dot * theta_dot
+
+        u = u_swing + u_center
+
         return float(np.clip(self.sign * u, -self.max_v, self.max_v))
-
-    @staticmethod
-    def _sgn(x: float) -> float:
-        return 1.0 if x >= 0.0 else -1.0
-
 
 class DQNBalanceController:
     """Wraps the trained agent: builds the normalized observation the network
@@ -227,7 +221,7 @@ def main() -> None:
                     swingup = None
                     if args.mode == "balance":
                         swingup = SwingUpController(
-                            phys, max_v=args.swingup_voltage)
+                            phys, max_v=args.swingup_voltage, gain=180.0)
                     mode_balance(qube, agent, env_cfg, args.duration,
                                  swingup, writer)
         except SafetyLimitError as e:
