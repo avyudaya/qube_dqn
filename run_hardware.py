@@ -53,18 +53,23 @@ class SwingUpController:
     """Energy-based swing-up (Astrom & Furuta, 2000).
 
     Regulates the pendulum energy E = 0.5*J2*phi_dot^2 + mp*g*lp*(cos(phi)-1)
-    toward the upright reference E = 0 by accelerating the pivot in the
-    direction  sign(phi_dot * cos(phi)).  Output is a *small* voltage so the
-    swing-up is gentle; the DQN handles the catch.
+    toward a reference slightly *above* the upright energy by accelerating
+    the pivot in the direction  sign(phi_dot * cos(phi)).  The reference
+    margin and the high gain (the law saturates at ``max_v`` over most of
+    the swing, per the original paper) make the pump robust to friction and
+    to velocity-estimate noise; the DQN handles the catch.
     """
 
     def __init__(self, phys: PhysicalParams, max_v: float = 2.5,
-                 gain: float = 60.0, sign: float = 1.0):
+                 gain: float = 250.0, sign: float = 1.0,
+                 energy_margin: float = 0.15):
         self.p = phys
         self.max_v = max_v
         self.gain = gain
         # Flip if the arm pushes the pendulum the wrong way on your unit.
         self.sign = sign
+        # Reference energy: margin * (hanging-to-upright energy) above 0.
+        self.e_ref = energy_margin * 2.0 * phys.mp * phys.g * phys.lp
 
     def energy(self, phi: float, phi_dot: float) -> float:
         p = self.p
@@ -72,7 +77,7 @@ class SwingUpController:
 
     def voltage(self, state: np.ndarray) -> float:
         _, phi, _, phi_dot = state
-        e_err = self.energy(phi, phi_dot)        # 0 at upright rest, <0 below
+        e_err = self.energy(phi, phi_dot) - self.e_ref   # <0 below reference
         u = self.gain * e_err * self._sgn(phi_dot * math.cos(phi))
         return float(np.clip(self.sign * u, -self.max_v, self.max_v))
 

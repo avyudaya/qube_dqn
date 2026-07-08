@@ -55,21 +55,33 @@ class VelocityFilter:
     ``fc`` is the filter cut-off frequency in Hz; 50 Hz keeps the estimate
     responsive at a 200 Hz loop rate while suppressing encoder quantization
     noise.
+
+    The raw difference is divided by the *measured* elapsed time (the control
+    loop period jitters on a non-realtime OS), and the filter coefficient is
+    recomputed per sample accordingly.  Samples closer together than a
+    quarter of the nominal period are accumulated rather than differentiated:
+    over such short baselines a single encoder count corresponds to a huge
+    velocity, so differentiating them injects large spikes.
     """
 
     def __init__(self, fc: float, dt: float):
-        self.alpha = (2.0 * math.pi * fc * dt) / (1.0 + 2.0 * math.pi * fc * dt)
-        self.dt = dt
+        self.fc = fc
+        self.min_dt = 0.25 * dt
         self._prev_pos: float | None = None
+        self._prev_t: float | None = None
         self._vel = 0.0
 
-    def update(self, pos: float) -> float:
+    def update(self, pos: float, t: float) -> float:
         if self._prev_pos is None:
-            self._prev_pos = pos
+            self._prev_pos, self._prev_t = pos, t
             return 0.0
-        raw = (pos - self._prev_pos) / self.dt
-        self._prev_pos = pos
-        self._vel += self.alpha * (raw - self._vel)
+        dt = t - self._prev_t
+        if dt < self.min_dt:
+            return self._vel
+        raw = (pos - self._prev_pos) / dt
+        self._prev_pos, self._prev_t = pos, t
+        alpha = (2.0 * math.pi * self.fc * dt) / (1.0 + 2.0 * math.pi * self.fc * dt)
+        self._vel += alpha * (raw - self._vel)
         return self._vel
 
 
@@ -102,6 +114,10 @@ class QubeServo3:
         self._alpha0 = 0.0
         self._f_theta = VelocityFilter(fc=50.0, dt=self.dt)
         self._f_phi = VelocityFilter(fc=50.0, dt=self.dt)
+        # Last theta seen by read_state(), used by write_voltage() for the
+        # safety check so a write does not need a second USB round-trip.
+        self._last_theta = 0.0
+        self._last_theta_t = -math.inf
 
     # ------------------------------------------------------------- lifecycle
     def __enter__(self) -> "QubeServo3":
@@ -150,22 +166,29 @@ class QubeServo3:
         theta: arm angle relative to the calibration pose, phi: pendulum
         angle from upright, wrapped to (-pi, pi].
         """
+        now = time.perf_counter()
         t_raw, a_raw = self._read_encoders_rad()
         theta = t_raw - self._theta0
         alpha = a_raw - self._alpha0          # 0 = hanging down
         phi = wrap(alpha - math.pi)           # 0 = upright
-        theta_dot = self._f_theta.update(theta)
+        theta_dot = self._f_theta.update(theta, now)
         # Differentiate the unwrapped pendulum angle to avoid +-pi jumps.
-        phi_dot = self._f_phi.update(alpha)
+        phi_dot = self._f_phi.update(alpha, now)
+        self._last_theta, self._last_theta_t = theta, now
         return np.array([theta, phi, theta_dot, phi_dot])
 
     def write_voltage(self, v: float) -> float:
         """Clamp and apply a motor voltage; returns the value actually sent.
 
         Raises :class:`SafetyLimitError` (after zeroing the motor) if the
-        arm is beyond the software limit.
+        arm is beyond the software limit.  The check reuses the arm angle
+        from a recent :meth:`read_state` when available (avoiding a second
+        USB transaction per control step); otherwise it reads the encoder.
         """
-        theta = self._read_encoders_rad()[0] - self._theta0
+        if time.perf_counter() - self._last_theta_t < 2.0 * self.dt:
+            theta = self._last_theta
+        else:
+            theta = self._read_encoders_rad()[0] - self._theta0
         if abs(theta) > self.theta_limit:
             self._write_voltage_raw(0.0)
             raise SafetyLimitError(
@@ -185,10 +208,18 @@ class RateTimer:
         self._next = time.perf_counter() + self.dt
 
     def sleep(self) -> float:
-        """Sleep until the next tick; returns lateness [s] (>0 == overrun)."""
+        """Sleep until the next tick; returns lateness [s] (>0 == overrun).
+
+        If the loop overran by more than one period the missed ticks are
+        dropped (the schedule is re-anchored to *now*) instead of firing
+        several back-to-back iterations to catch up: near-zero intervals
+        would corrupt the velocity filters downstream.
+        """
         now = time.perf_counter()
         late = now - self._next
         if late < 0:
             time.sleep(-late)
-        self._next += self.dt
+            self._next += self.dt
+        else:
+            self._next = now + self.dt
         return max(0.0, late)
