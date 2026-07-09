@@ -1,22 +1,3 @@
-#!/usr/bin/env python3
-"""Train the Double-DQN balance controller in simulation.
-
-Usage
------
-    python train.py                        # full run with default config
-    python train.py --steps 50000         # shorter run
-    python train.py --out runs/exp1       # custom output directory
-
-Outputs (written to the run directory):
-
-    config.json      -- full configuration for reproducibility
-    log.csv          -- per-episode training log (reward, length, loss, eps)
-    eval.csv         -- periodic greedy-policy evaluation results
-    best_model.pt    -- checkpoint with the best evaluation return
-    final_model.pt   -- checkpoint at the end of training
-    training_curves.png -- reward / episode length / loss / epsilon plots
-"""
-
 from __future__ import annotations
 
 import argparse

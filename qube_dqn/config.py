@@ -1,15 +1,3 @@
-"""Central configuration for the QUBE-Servo 3 DQN balance controller.
-
-Every tunable quantity of the project lives in one of the three dataclasses
-below so that experiments are reproducible from a single file:
-
-* :class:`PhysicalParams` -- nominal physical parameters of the QUBE-Servo 3
-  (taken from the Quanser QUBE-Servo 3 user manual / courseware).
-* :class:`EnvConfig`      -- everything that defines the RL task: timing,
-  action set, reward weights, termination limits, domain randomization.
-* :class:`DQNConfig`      -- network and optimizer hyperparameters.
-"""
-
 from dataclasses import dataclass, field, asdict
 from typing import List, Tuple
 import math

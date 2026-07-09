@@ -1,33 +1,8 @@
 #!/usr/bin/env python3
 """Deploy the trained DQN balance controller on the real QUBE-Servo 3.
-
-Modes (always start with ``--mode test``, per the lab safety rules):
-
     python run_hardware.py --mode test
-        Low-risk hardware check: reads encoders for a few seconds while you
-        move the pendulum by hand, then applies a brief +-1 V pulse to
-        verify the motor sign convention.  No balancing.
-
     python run_hardware.py --mode balance --checkpoint runs/<run>/best_model.pt
-        Energy-based swing-up brings the pendulum near upright, then the
-        DQN policy takes over and balances.  If the pendulum leaves the
-        catch region the controller falls back to swing-up automatically.
-
     python run_hardware.py --mode manual --checkpoint runs/<run>/best_model.pt
-        No swing-up: raise the pendulum close to upright *by hand*, step
-        away, and the DQN engages once it is inside the catch region.
-        Recommended for the first live test of a new checkpoint.
-
-Safety
-------
-* Motor voltage hard-clamped (default 8 V, the QUBE-Servo 3 nominal limit;
-  swing-up uses at most ``--swingup-voltage``, default 2.5 V).
-* Arm software limit +-115 deg: motor is cut immediately if exceeded.
-* Ctrl+C or any exception zeroes the motor and disables the amplifier.
-* ``--duration`` bounds the total run time (default 30 s).
-
-Every run writes a timestamped CSV log (state + voltage per control step)
-into ``hw_logs/`` for the report plots.
 """
 
 from __future__ import annotations

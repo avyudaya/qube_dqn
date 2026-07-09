@@ -1,35 +1,3 @@
-"""Gymnasium environment for the QUBE-Servo 3 balance task.
-
-Task
-----
-Keep the pendulum upright (phi = 0) while keeping the rotary arm near its
-center (theta = 0).  Episodes start close to the upright equilibrium (on
-hardware, a separate energy-based swing-up brings the pendulum into this
-region before the DQN takes over).
-
-Observation (5-dimensional, all roughly in [-1, 1]):
-
-    [ theta / theta_limit,
-      phi / phi_limit,
-      theta_dot / theta_dot_scale,
-      phi_dot / phi_dot_scale,
-      V_prev / max|action| ]
-
-Action: index into a fixed set of motor voltages (``EnvConfig.actions_v``).
-
-Reward: an "alive" bonus of +1 per step minus small quadratic penalties on
-angles, velocities, voltage magnitude and voltage *changes* (to discourage
-chattering), and a terminal penalty when the pendulum falls or the arm hits
-its software limit.
-
-Sim-to-real measures
---------------------
-* per-episode randomization of physical parameters (+-``param_jitter``),
-* encoder quantization identical to the real 2048-count encoders,
-* Gaussian noise on the derived angular velocities,
-* a random 0..``max_action_delay``-step actuation latency per episode.
-"""
-
 from __future__ import annotations
 
 from typing import Optional, Tuple

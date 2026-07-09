@@ -1,32 +1,3 @@
-"""Nonlinear Furuta-pendulum model of the Quanser QUBE-Servo 3.
-
-The model is the standard two-degree-of-freedom rotary inverted pendulum
-derived via Lagrangian mechanics (see e.g. Cazzolato & Prime, "On the
-Dynamics of the Furuta Pendulum", 2011, and the Quanser QUBE-Servo
-courseware).  State vector:
-
-    x = [theta, phi, theta_dot, phi_dot]
-
-where ``theta`` is the rotary-arm angle and ``phi`` is the pendulum angle
-measured from the **upright** position (phi = 0 <=> inverted, phi = +-pi <=>
-hanging down).  The input is the DC-motor voltage ``V``.
-
-Equations of motion (M(q) q_ddot + C(q, q_dot) + G(q) = [tau, 0]^T):
-
-    M11 = Jr + mp*Lr^2 + mp*lp^2*sin^2(phi)
-    M12 = mp*Lr*lp*cos(phi)
-    M22 = J2                       (pendulum inertia about its pivot)
-
-    C1  = 2*mp*lp^2*sin(phi)*cos(phi)*theta_dot*phi_dot
-          - mp*Lr*lp*sin(phi)*phi_dot^2 + br*theta_dot
-    C2  = -mp*lp^2*sin(phi)*cos(phi)*theta_dot^2 + bp*phi_dot
-    G2  = -mp*g*lp*sin(phi)        (destabilizing: upright is unstable)
-
-    tau = kt*(V - km*theta_dot)/Rm  (DC motor with back-EMF)
-
-Integration uses classic fourth-order Runge-Kutta.
-"""
-
 from __future__ import annotations
 
 import numpy as np

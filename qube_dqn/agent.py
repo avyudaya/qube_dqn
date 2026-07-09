@@ -1,14 +1,7 @@
 """Double-DQN agent.
-
-Implements the learning algorithm used in this project:
-
-* epsilon-greedy exploration with linear decay,
 * Double-DQN targets (van Hasselt et al., 2016): the *online* network
   selects the greedy next action, the *target* network evaluates it, which
   removes the maximization bias of vanilla DQN,
-* soft (Polyak) target-network updates,
-* Smooth-L1 (Huber) loss with gradient clipping.
-
 The same class is used for training (``select_action`` with exploration,
 ``update``) and for deployment on hardware (``act_greedy`` only).
 """

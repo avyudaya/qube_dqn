@@ -1,15 +1,3 @@
-"""Q-network architectures for the DQN agent.
-
-Two variants are provided, selected via ``DQNConfig.dueling``:
-
-* a plain multi-layer perceptron mapping observation -> Q(s, a) for each
-  discrete action, and
-* a dueling network (Wang et al., 2016) that decomposes Q into a scalar
-  state value V(s) and mean-centered advantages A(s, a).  The dueling
-  decomposition helps in this task because in most states near upright the
-  *value* dominates and many actions are near-equivalent.
-"""
-
 from __future__ import annotations
 
 from typing import Sequence

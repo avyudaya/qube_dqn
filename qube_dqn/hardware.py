@@ -1,27 +1,3 @@
-"""Safety-oriented wrapper around the Quanser HIL driver for the QUBE-Servo 3.
-
-This module isolates every direct hardware access behind :class:`QubeServo3`
-so the rest of the code never touches the Quanser API.  Built-in safety
-measures (cannot be bypassed by callers):
-
-* motor voltage is hard-clamped to ``max_voltage`` on every write,
-* an arm-angle software limit: exceeding it immediately zeroes the motor
-  and raises :class:`SafetyLimitError`,
-* the context manager guarantees the motor is zeroed and the amplifier
-  disabled on *any* exit path, including exceptions and Ctrl+C.
-
-Angle conventions
------------------
-At power-up the pendulum hangs straight down and both encoders read zero.
-The driver therefore measures the pendulum angle ``alpha`` from the *down*
-position; :meth:`read_state` converts it to the simulation convention
-``phi`` measured from the *upright* position (phi = 0 <=> inverted) via
-``phi = wrap(alpha - pi)``.
-
-Velocities are estimated with a first-order low-pass filtered finite
-difference (the QUBE-Servo 3 has no tachometer on these channels).
-"""
-
 from __future__ import annotations
 
 import math
